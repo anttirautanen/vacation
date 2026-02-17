@@ -1,0 +1,14 @@
+{
+  "kidsSchedule": [
+    { "start": "2026-06-08", "end": "2026-06-14" },
+    { "start": "2026-06-22", "end": "2026-06-28" },
+    { "start": "2026-07-06", "end": "2026-07-12" },
+    { "start": "2026-07-20", "end": "2026-07-26" }
+  ],
+  "events": [
+    { "name": "Schools end", "date": "2026-06-06" },
+    { "name": "Trip to Joensuu", "start": "2026-07-10", "end": "2026-07-14" },
+    { "name": "Camping", "start": "2026-06-23", "end": "2026-06-25" },
+    { "name": "Schools start", "date": "2026-08-12" }
+  ]
+}
