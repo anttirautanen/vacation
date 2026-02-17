@@ -54,6 +54,26 @@
     td:nth-child(8) {
       background: #f9fafb;
     }
+    .calendar-wrapper {
+      position: relative;
+    }
+    .event-bar {
+      position: absolute;
+      background: #2563eb;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 1px 6px;
+      border-radius: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 10;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+      pointer-events: none;
+      height: 18px;
+      line-height: 18px;
+    }
   </style>
 </head>
 <body>
@@ -213,6 +233,206 @@
             }
             // Otherwise: leave as default (white, or weekend tint from CSS)
           }
+
+          // --- Event bar rendering ---
+          var events = data.events || [];
+          var calStart = '2026-05-25';
+          var calEnd = '2026-08-16';
+
+          // Parse a YYYY-MM-DD string into a Date (local time)
+          function parseDate(str) {
+            var parts = str.split('-');
+            return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+          }
+
+          // Get the ISO day of week: 1=Mon ... 7=Sun
+          function isoDow(d) {
+            return d.getDay() === 0 ? 7 : d.getDay();
+          }
+
+          // Build segments: split an event's date range into per-row segments
+          // Each segment is { start: 'YYYY-MM-DD', end: 'YYYY-MM-DD' }
+          // where start..end all fall within the same Mon-Sun week row.
+          function buildSegments(startStr, endStr) {
+            var segments = [];
+            var cur = parseDate(startStr);
+            var last = parseDate(endStr);
+
+            while (cur <= last) {
+              var segStart = new Date(cur);
+              // Find end of this week row (Sunday) or the event end, whichever is first
+              var daysToSunday = 7 - isoDow(cur);
+              var segEnd = addDays(cur, daysToSunday);
+              if (segEnd > last) segEnd = new Date(last);
+
+              segments.push({ start: isoString(segStart), end: isoString(segEnd) });
+              // Move to next Monday
+              cur = addDays(segEnd, 1);
+            }
+            return segments;
+          }
+
+          // Clamp a date string to the calendar bounds
+          function clampDate(dateStr, minStr, maxStr) {
+            if (dateStr < minStr) return minStr;
+            if (dateStr > maxStr) return maxStr;
+            return dateStr;
+          }
+
+          // Prepare event data: normalize and build segments
+          var eventSegments = []; // { name, segments: [{ start, end }], eventIndex }
+          for (var e = 0; e < events.length; e++) {
+            var ev = events[e];
+            var evStart, evEnd;
+            if (ev.date) {
+              evStart = ev.date;
+              evEnd = ev.date;
+            } else {
+              evStart = ev.start;
+              evEnd = ev.end;
+            }
+            // Clamp to visible calendar
+            evStart = clampDate(evStart, calStart, calEnd);
+            evEnd = clampDate(evEnd, calStart, calEnd);
+            if (evStart > calEnd || evEnd < calStart) continue;
+
+            var segments = buildSegments(evStart, evEnd);
+            eventSegments.push({ name: ev.name, segments: segments, eventIndex: e });
+          }
+
+          // Slot tracking: for each date, track which vertical slots are taken
+          var slotMap = {}; // dateStr -> array of eventIndex (by slot)
+
+          // Assign slots to events: process events in order and for each event
+          // find the lowest slot that is free across ALL days the event spans
+          function assignSlot(eventEntry) {
+            // Collect all dates this event covers
+            var allDates = [];
+            for (var s = 0; s < eventEntry.segments.length; s++) {
+              var seg = eventEntry.segments[s];
+              var d = parseDate(seg.start);
+              var end = parseDate(seg.end);
+              while (d <= end) {
+                allDates.push(isoString(d));
+                d = addDays(d, 1);
+              }
+            }
+
+            // Find the lowest slot free on all dates
+            var slot = 0;
+            var found = false;
+            while (!found) {
+              found = true;
+              for (var i = 0; i < allDates.length; i++) {
+                var ds = allDates[i];
+                if (!slotMap[ds]) slotMap[ds] = [];
+                if (slotMap[ds][slot] !== undefined) {
+                  found = false;
+                  slot++;
+                  break;
+                }
+              }
+            }
+
+            // Reserve this slot on all dates
+            for (var i = 0; i < allDates.length; i++) {
+              var ds = allDates[i];
+              if (!slotMap[ds]) slotMap[ds] = [];
+              slotMap[ds][slot] = eventEntry.eventIndex;
+            }
+
+            return slot;
+          }
+
+          // Assign slots to all events
+          var eventSlots = []; // parallel to eventSegments
+          for (var e = 0; e < eventSegments.length; e++) {
+            eventSlots.push(assignSlot(eventSegments[e]));
+          }
+
+          // Render event bars: create absolutely positioned divs in wrapper
+          var barElements = []; // track for repositioning on resize
+
+          function createBars() {
+            var wrapperRect = wrapper.getBoundingClientRect();
+
+            for (var e = 0; e < eventSegments.length; e++) {
+              var entry = eventSegments[e];
+              var slot = eventSlots[e];
+
+              for (var s = 0; s < entry.segments.length; s++) {
+                var seg = entry.segments[s];
+                var firstCell = document.querySelector('td[data-date="' + seg.start + '"]');
+                var lastCell = document.querySelector('td[data-date="' + seg.end + '"]');
+
+                if (!firstCell || !lastCell) continue;
+
+                var firstRect = firstCell.getBoundingClientRect();
+                var lastRect = lastCell.getBoundingClientRect();
+
+                var bar = document.createElement('div');
+                bar.className = 'event-bar';
+                bar.textContent = entry.name;
+                bar.setAttribute('data-event-index', entry.eventIndex);
+                bar.setAttribute('data-seg-start', seg.start);
+                bar.setAttribute('data-seg-end', seg.end);
+
+                var barTop = firstRect.top - wrapperRect.top + 24 + slot * 21;
+                var barLeft = firstRect.left - wrapperRect.left;
+                var barWidth = lastRect.right - firstRect.left;
+
+                bar.style.top = barTop + 'px';
+                bar.style.left = barLeft + 'px';
+                bar.style.width = barWidth + 'px';
+
+                wrapper.appendChild(bar);
+                barElements.push(bar);
+              }
+            }
+          }
+
+          function repositionBars() {
+            var wrapperRect = wrapper.getBoundingClientRect();
+
+            for (var i = 0; i < barElements.length; i++) {
+              var bar = barElements[i];
+              var segStart = bar.getAttribute('data-seg-start');
+              var segEnd = bar.getAttribute('data-seg-end');
+              var eventIdx = parseInt(bar.getAttribute('data-event-index'), 10);
+
+              // Find the slot for this event
+              var slot = 0;
+              for (var e = 0; e < eventSegments.length; e++) {
+                if (eventSegments[e].eventIndex === eventIdx) {
+                  slot = eventSlots[e];
+                  break;
+                }
+              }
+
+              var firstCell = document.querySelector('td[data-date="' + segStart + '"]');
+              var lastCell = document.querySelector('td[data-date="' + segEnd + '"]');
+
+              if (!firstCell || !lastCell) continue;
+
+              var firstRect = firstCell.getBoundingClientRect();
+              var lastRect = lastCell.getBoundingClientRect();
+
+              bar.style.top = (firstRect.top - wrapperRect.top + 24 + slot * 21) + 'px';
+              bar.style.left = (firstRect.left - wrapperRect.left) + 'px';
+              bar.style.width = (lastRect.right - firstRect.left) + 'px';
+            }
+          }
+
+          createBars();
+
+          // Debounced resize handler
+          var resizeTimer = null;
+          window.addEventListener('resize', function () {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(function () {
+              repositionBars();
+            }, 100);
+          });
         })
         .catch(function (err) {
           // Table still renders even if data.json fails to load
