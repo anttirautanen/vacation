@@ -208,7 +208,12 @@
 
       // Load data.json and color cells based on kidsSchedule
       fetch('./data.json')
-        .then(function (response) { return response.json(); })
+        .then(function (response) {
+          if (!response.ok) {
+            throw new Error('HTTP ' + response.status);
+          }
+          return response.json();
+        })
         .then(function (data) {
           var schedule = data.kidsSchedule || [];
           var cells = table.querySelectorAll('td[data-date]');
@@ -233,26 +238,26 @@
               }
             }
 
-            // If both start and end match the same date, arrival takes precedence
-            if (isStart) {
-              cell.style.background = 'linear-gradient(to bottom right, #ef4444 50%, #ffffff 50%)';
-            } else if (isEnd) {
-              cell.style.background = 'linear-gradient(to bottom right, #ffffff 50%, #ef4444 50%)';
-            } else if (isBetween) {
+            // Priority: isBetween > isStart > isEnd (solid red overrides diagonals)
+            if (isBetween) {
               cell.style.background = '#ef4444';
               // Set day number text to white for readability on solid red
               var dayNum = cell.querySelector('.day-number');
               if (dayNum) {
                 dayNum.style.color = '#ffffff';
               }
+            } else if (isStart) {
+              cell.style.background = 'linear-gradient(to bottom right, #ef4444 50%, #ffffff 50%)';
+            } else if (isEnd) {
+              cell.style.background = 'linear-gradient(to bottom right, #ffffff 50%, #ef4444 50%)';
             }
             // Otherwise: leave as default (white, or weekend tint from CSS)
           }
 
           // --- Event bar rendering ---
           var events = data.events || [];
-          var calStart = '2026-05-25';
-          var calEnd = '2026-08-16';
+          var calStart = isoString(isoWeekMonday(2026, startWeek));
+          var calEnd = isoString(addDays(isoWeekMonday(2026, endWeek), 6));
 
           // Parse a YYYY-MM-DD string into a Date (local time)
           function parseDate(str) {
@@ -306,10 +311,11 @@
               evStart = ev.start;
               evEnd = ev.end;
             }
+            // Skip events entirely outside visible range before clamping
+            if (evEnd < calStart || evStart > calEnd) continue;
             // Clamp to visible calendar
             evStart = clampDate(evStart, calStart, calEnd);
             evEnd = clampDate(evEnd, calStart, calEnd);
-            if (evStart > calEnd || evEnd < calStart) continue;
 
             var segments = buildSegments(evStart, evEnd);
             eventSegments.push({ name: ev.name, segments: segments, eventIndex: e });
