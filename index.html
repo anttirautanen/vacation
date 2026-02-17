@@ -74,6 +74,21 @@
       height: 18px;
       line-height: 18px;
     }
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+      body {
+        margin: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      table {
+        page-break-inside: avoid;
+        width: 100%;
+      }
+    }
   </style>
 </head>
 <body>
