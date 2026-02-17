@@ -184,7 +184,7 @@
           daySpan.textContent = dayOfMonth;
           td.appendChild(daySpan);
 
-          if (dayOfMonth === 1) {
+          if (dayOfMonth === 1 || (week === startWeek && dayOffset === 0)) {
             var monthSpan = document.createElement('span');
             monthSpan.className = 'month-label';
             monthSpan.textContent = ' ' + monthNames[monthNum];
