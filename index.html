@@ -399,7 +399,7 @@
                 bar.setAttribute('data-seg-end', seg.end);
 
                 var barTop = firstRect.top - wrapperRect.top + 24 + slot * 21;
-                var barLeft = firstRect.left - wrapperRect.left;
+                var barLeft = firstRect.left - wrapperRect.left + 1;
                 var barWidth = lastRect.right - firstRect.left - 13;
 
                 bar.style.top = barTop + 'px';
@@ -439,7 +439,7 @@
               var lastRect = lastCell.getBoundingClientRect();
 
               bar.style.top = (firstRect.top - wrapperRect.top + 24 + slot * 21) + 'px';
-              bar.style.left = (firstRect.left - wrapperRect.left) + 'px';
+              bar.style.left = (firstRect.left - wrapperRect.left + 1) + 'px';
               bar.style.width = (lastRect.right - firstRect.left - 13) + 'px';
             }
           }
