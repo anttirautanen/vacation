@@ -250,6 +250,8 @@
               cell.style.background = 'linear-gradient(to bottom right, #ffffff 49%, #ef4444 51%)';
             } else if (isEnd) {
               cell.style.background = 'linear-gradient(to bottom right, #ef4444 49%, #ffffff 51%)';
+              var dayNum = cell.querySelector('.day-number');
+              if (dayNum) dayNum.style.color = '#ffffff';
             }
             // Otherwise: leave as default (white, or weekend tint from CSS)
           }
