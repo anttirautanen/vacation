@@ -241,17 +241,18 @@
             // Priority: isBetween > isStart > isEnd (solid red overrides diagonals)
             if (isBetween) {
               cell.style.background = '#ef4444';
-              // Set day number text to white for readability on solid red
               var dayNum = cell.querySelector('.day-number');
-              if (dayNum) {
-                dayNum.style.color = '#ffffff';
-              }
+              if (dayNum) dayNum.style.color = '#ffffff';
+              var monthLabel = cell.querySelector('.month-label');
+              if (monthLabel) monthLabel.style.color = '#ffffff';
             } else if (isStart) {
               cell.style.background = 'linear-gradient(to bottom right, #ffffff 49%, #ef4444 51%)';
             } else if (isEnd) {
               cell.style.background = 'linear-gradient(to bottom right, #ef4444 49%, #ffffff 51%)';
               var dayNum = cell.querySelector('.day-number');
               if (dayNum) dayNum.style.color = '#ffffff';
+              var monthLabel = cell.querySelector('.month-label');
+              if (monthLabel) monthLabel.style.color = '#ffffff';
             }
             // Otherwise: leave as default (white, or weekend tint from CSS)
           }
