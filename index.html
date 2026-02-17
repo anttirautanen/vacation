@@ -207,7 +207,7 @@
       document.getElementById('calendar').appendChild(wrapper);
 
       // Load data.json and color cells based on kidsSchedule
-      fetch('./data.json')
+      fetch('./data.json', { cache: 'no-store' })
         .then(function (response) {
           if (!response.ok) {
             throw new Error('HTTP ' + response.status);
