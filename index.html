@@ -170,6 +170,54 @@
       wrapper.appendChild(table);
 
       document.getElementById('calendar').appendChild(wrapper);
+
+      // Load data.json and color cells based on kidsSchedule
+      fetch('./data.json')
+        .then(function (response) { return response.json(); })
+        .then(function (data) {
+          var schedule = data.kidsSchedule || [];
+          var cells = table.querySelectorAll('td[data-date]');
+
+          for (var i = 0; i < cells.length; i++) {
+            var cell = cells[i];
+            var dateStr = cell.getAttribute('data-date');
+            var isStart = false;
+            var isEnd = false;
+            var isBetween = false;
+
+            for (var j = 0; j < schedule.length; j++) {
+              var period = schedule[j];
+              if (dateStr === period.start) {
+                isStart = true;
+              }
+              if (dateStr === period.end) {
+                isEnd = true;
+              }
+              if (dateStr > period.start && dateStr < period.end) {
+                isBetween = true;
+              }
+            }
+
+            // If both start and end match the same date, arrival takes precedence
+            if (isStart) {
+              cell.style.background = 'linear-gradient(to bottom right, #ef4444 50%, #ffffff 50%)';
+            } else if (isEnd) {
+              cell.style.background = 'linear-gradient(to bottom right, #ffffff 50%, #ef4444 50%)';
+            } else if (isBetween) {
+              cell.style.background = '#ef4444';
+              // Set day number text to white for readability on solid red
+              var dayNum = cell.querySelector('.day-number');
+              if (dayNum) {
+                dayNum.style.color = '#ffffff';
+              }
+            }
+            // Otherwise: leave as default (white, or weekend tint from CSS)
+          }
+        })
+        .catch(function (err) {
+          // Table still renders even if data.json fails to load
+          console.warn('Could not load data.json:', err);
+        });
     })();
   </script>
 </body>
